@@ -1,0 +1,292 @@
+{% extends 'ticket_app/base.html' %}
+
+{% block title %}{{ ticket.ticket_number }}{% endblock %}
+
+{% block content %}
+
+<style>
+    body {
+        background: #f4f6f9;
+        color: #212529;
+    }
+
+    .ticket-card {
+        border: 0;
+        border-radius: 15px;
+        box-shadow: 0 5px 25px rgba(0,0,0,.05);
+    }
+
+    .message {
+        padding: 15px;
+        border-radius: 12px;
+        margin-bottom: 15px;
+        max-width: 85%;
+    }
+
+    .company-message {
+        background: #e9f1ff;
+        margin-left: auto;
+    }
+
+    .team-message {
+        background: #f0f0f0;
+        margin-right: auto;
+    }
+
+    .message small {
+        display: block;
+        color: #6c757d;
+        margin-top: 8px;
+    }
+
+    textarea {
+        resize: vertical;
+    }
+</style>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+
+            <div class="mb-4">
+                <h3 class="fw-bold">Support Ticket</h3>
+                <p class="text-muted">View your request and communicate with our support team.</p>
+            </div>
+
+            <div class="card ticket-card mb-4">
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <h5 class="fw-bold mb-1">{{ ticket.ticket_number }}</h5>
+                            <small class="text-muted">Submitted {{ ticket.created_at|date:"M d, Y H:i" }}</small>
+                        </div>
+
+                        <span class="badge bg-primary">{{ ticket.get_status_display }}</span>
+                    </div>
+
+                    <hr>
+
+                    <h5>{{ ticket.subject }}</h5>
+                    <p class="text-muted">{{ ticket.get_request_type_display }}</p>
+
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <small class="text-muted">Company</small>
+                            <div class="fw-semibold">{{ ticket.company_name }}</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted">Contact Person</small>
+                            <div class="fw-semibold">{{ ticket.contact_name }}</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted">Email</small>
+                            <div>{{ ticket.email }}</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted">Phone</small>
+                            <div>{{ ticket.phone }}</div>
+                        </div>
+
+                        {% if ticket.appliance_type %}
+                        <div class="col-md-6">
+                            <small class="text-muted">Appliance</small>
+                            <div>{{ ticket.appliance_type }}</div>
+                        </div>
+                        {% endif %}
+
+                        {% if ticket.brand %}
+                        <div class="col-md-6">
+                            <small class="text-muted">Brand</small>
+                            <div>{{ ticket.brand }}</div>
+                        </div>
+                        {% endif %}
+
+                        {% if ticket.model_number %}
+                        <div class="col-md-6">
+                            <small class="text-muted">Model Number</small>
+                            <div>{{ ticket.model_number }}</div>
+                        </div>
+                        {% endif %}
+
+                        {% if ticket.serial_number %}
+                        <div class="col-md-6">
+                            <small class="text-muted">Serial Number</small>
+                            <div>{{ ticket.serial_number }}</div>
+                        </div>
+                        {% endif %}
+
+                        {% if ticket.part_number %}
+                        <div class="col-md-6">
+                            <small class="text-muted">Part Number</small>
+                            <div>{{ ticket.part_number }}</div>
+                        </div>
+                        {% endif %}
+
+                        {% if ticket.attachments.all %}
+                            <div class="card mt-4">
+                                <div class="card-body">
+                                    <h5 class="mb-3">Attachments</h5>
+
+                                    {% for attachment in ticket.attachments.all %}
+                                        <div class="mb-2">
+                                            <a href="{{ attachment.file.url }}" target="_blank" rel="noopener">
+                                                <i class="bi bi-paperclip"></i>
+                                                {{ attachment.file.name|cut:"ticket_attachments/" }}
+                                            </a>
+                                            <small class="text-muted">
+                                                {{ attachment.uploaded_at|date:"M d, Y H:i" }}
+                                            </small>
+                                        </div>
+                                    {% empty %}
+                                        <p class="text-muted">No attachments uploaded.</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <hr>
+
+                    <h6 class="fw-bold">Issue Description</h6>
+                    <p style="white-space: pre-wrap;">{{ ticket.description }}</p>
+
+                    {% if ticket.troubleshooting_done %}
+                        <h6 class="fw-bold mt-4">Troubleshooting Already Performed</h6>
+                        <p style="white-space: pre-wrap;">{{ ticket.troubleshooting_done }}</p>
+                    {% endif %}
+
+                </div>
+            </div>
+
+            <div class="card ticket-card">
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-4">Ticket Conversation</h5>
+
+                    <div id="messages">
+
+                        {% for message in messages %}
+                            <div class="message {% if message.sender == 'COMPANY' %}company-message{% else %}team-message{% endif %}">
+                                <strong>
+                                    {% if message.sender == 'COMPANY' %}
+                                        You
+                                    {% else %}
+                                        Support Team
+                                    {% endif %}
+                                </strong>
+
+                                <div style="white-space: pre-wrap;">{{ message.message }}</div>
+
+                                <small>{{ message.created_at|date:"M d, Y H:i" }}</small>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted text-center py-3" id="emptyMessages">
+                                No responses yet. Our team will review your request.
+                            </p>
+                        {% endfor %}
+
+                    </div>
+
+                    {% if ticket.status != 'RESOLVED' %}
+                        <hr>
+
+                        <form id="replyForm">
+                            {% csrf_token %}
+
+                            <label class="form-label fw-semibold">Send a Message</label>
+
+                            <textarea name="message" class="form-control mb-3"
+                                      rows="3" placeholder="Write your message..." required></textarea>
+
+                            <button type="submit" id="replyBtn" class="btn btn-primary px-4">
+                                Send Message
+                            </button>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-success mb-0">
+                            This ticket has been resolved.
+                        </div>
+                    {% endif %}
+
+                    <div id="replyError" class="text-danger small mt-3"></div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+    const replyForm = document.getElementById('replyForm');
+
+    if (replyForm) {
+        replyForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const btn = document.getElementById('replyBtn');
+            const formData = new FormData(this);
+            const message = formData.get('message').trim();
+
+            if (!message) return;
+
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+
+            fetch(window.location.href, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            })
+            .then(async response => {
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Unable to send message.');
+                return data;
+            })
+            .then(data => {
+                if (data.success) {
+                    const empty = document.getElementById('emptyMessages');
+                    if (empty) empty.remove();
+
+                    const messageBox = document.createElement('div');
+                    messageBox.className = 'message company-message';
+
+                    const heading = document.createElement('strong');
+                    heading.textContent = 'You';
+
+                    const content = document.createElement('div');
+                    content.style.whiteSpace = 'pre-wrap';
+                    content.textContent = message;
+
+                    const timestamp = document.createElement('small');
+                    timestamp.textContent = new Date().toLocaleString();
+
+                    messageBox.append(heading, content, timestamp);
+                    document.getElementById('messages').appendChild(messageBox);
+
+                    replyForm.reset();
+                    document.getElementById('replyError').textContent = '';
+                }
+            })
+            .catch(error => {
+                document.getElementById('replyError').textContent = error.message;
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.textContent = 'Send Message';
+            });
+        });
+    }
+</script>
+
+{% endblock %}

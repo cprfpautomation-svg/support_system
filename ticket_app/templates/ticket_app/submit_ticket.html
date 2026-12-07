@@ -1,0 +1,294 @@
+{% extends 'ticket_app/base.html' %}
+
+{% block title %}Open a ticket{% endblock %}
+
+{% block content %}
+
+<style>
+    body {
+        background: #f4f6f9;
+        color: #212529;
+    }
+
+    .support-card {
+        border: 0;
+        border-radius: 16px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, .06);
+    }
+
+    .form-control, .form-select {
+        padding: 12px;
+        border-radius: 10px;
+    }
+
+    .section-title {
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+
+    .submit-btn {
+        padding: 13px;
+        border-radius: 10px;
+        font-weight: 600;
+    }
+
+    #successBox {
+        display: none;
+    }
+
+    .conditional-section {
+        display: none;
+    }
+</style>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+
+            <div class="text-center mb-4">
+                <h3 class="fw-bold">Technical Support</h3>
+                <p class="text-muted">
+                    Submit a diagnostic request, parts inquiry, or board repair request.
+                </p>
+            </div>
+
+            <div id="successBox" class="alert alert-success rounded-3 mb-4"></div>
+
+            <div class="card support-card">
+                <div class="card-body p-4 p-md-5">
+
+                    <form id="ticketForm" enctype="multipart/form-data">
+
+                        <h6 class="section-title">Contact Information</h6>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Company Name</label>
+                                <input type="text" name="company_name" class="form-control" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Contact Person</label>
+                                <input type="text" name="contact_name" class="form-control" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input type="email" name="email" class="form-control" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Phone</label>
+                                <input type="tel" name="phone" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <h6 class="section-title">Request Information</h6>
+
+                        <div class="mb-3">
+                            <label class="form-label">What do you need help with?</label>
+                            <select name="request_type" id="requestType" class="form-select" required>
+                                <option value="">Select request type</option>
+                                <option value="DIAGNOSTIC">Diagnostic Assistance</option>
+                                <option value="PARTS">Parts Request</option>
+                                <option value="BOARD_REPAIR">Board Repair</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Subject</label>
+                            <input type="text" name="subject" class="form-control"
+                                   placeholder="Brief summary of your request" required>
+                        </div>
+
+                        <div id="applianceSection" class="conditional-section">
+                            <h6 class="section-title mt-4">Appliance Information</h6>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Appliance Type</label>
+                                    <input type="text" name="appliance_type" class="form-control"
+                                           placeholder="Washer, refrigerator, etc.">
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Brand</label>
+                                    <input type="text" name="brand" class="form-control">
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Model Number</label>
+                                    <input type="text" name="model_number" class="form-control">
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Serial Number</label>
+                                    <input type="text" name="serial_number" class="form-control">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="partsSection" class="conditional-section">
+                            <div class="mb-3">
+                                <label class="form-label">Part Number (if known)</label>
+                                <input type="text" name="part_number" class="form-control">
+                            </div>
+                        </div>
+
+                        <div id="boardSection" class="conditional-section">
+                            <div class="mb-3">
+                                <label class="form-label">Board Part Number</label>
+                                <input type="text" name="part_number_board" class="form-control"
+                                       placeholder="Enter board part number">
+                            </div>
+
+                            <div class="form-check mb-3">
+                                <input type="checkbox" name="board_shipping" value="yes"
+                                       class="form-check-input" id="boardShipping">
+                                <label class="form-check-label" for="boardShipping">
+                                    Board has already been shipped
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Describe the issue or request</label>
+                            <textarea name="description" class="form-control" rows="4"
+                                      placeholder="Provide details about what you need..." required></textarea>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">What has already been tested or checked?</label>
+                            <textarea name="troubleshooting_done" class="form-control" rows="3"
+                                      placeholder="List any troubleshooting already performed (optional)"></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Attachments</label>
+                            <input
+                                type="file"
+                                name="attachments"
+                                class="form-control"
+                                multiple
+                                accept=".jpg,.jpeg,.png,.webp,.pdf,.mp4,.mov"
+                            >
+                            <small class="text-muted">
+                                Upload photos, PDFs, or videos. Maximum 5 files, 10 MB each.
+                            </small>
+                        </div>
+
+                        <button type="submit" id="submitBtn" class="btn btn-primary w-100 submit-btn">
+                            Submit Support Ticket
+                        </button>
+
+                    </form>
+
+                </div>
+            </div>
+
+            <p class="text-center text-muted small mt-4">
+                Your request will be reviewed by our technical team.
+            </p>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+    const requestType = document.getElementById('requestType');
+
+    const applianceSection = document.getElementById('applianceSection');
+    const partsSection = document.getElementById('partsSection');
+    const boardSection = document.getElementById('boardSection');
+
+    function updateSections() {
+        applianceSection.style.display = 'none';
+        partsSection.style.display = 'none';
+        boardSection.style.display = 'none';
+
+        if (requestType.value === 'DIAGNOSTIC') {
+            applianceSection.style.display = 'block';
+        }
+
+        if (requestType.value === 'PARTS') {
+            applianceSection.style.display = 'block';
+            partsSection.style.display = 'block';
+        }
+
+        if (requestType.value === 'BOARD_REPAIR') {
+            boardSection.style.display = 'block';
+        }
+    }
+
+    requestType.addEventListener('change', updateSections);
+    updateSections();
+
+    document.getElementById('ticketForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const form = this;
+        const submitBtn = document.getElementById('submitBtn');
+        const successBox = document.getElementById('successBox');
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting...';
+        successBox.style.display = 'none';
+
+        try {
+            const response = await fetch('', {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                alert(data.error || 'Unable to submit ticket. Please check your details.');
+                return;
+            }
+
+            form.reset();
+            updateSections();
+
+            successBox.style.display = 'block';
+            successBox.textContent = '';
+
+            const heading = document.createElement('strong');
+            heading.textContent = 'Ticket submitted successfully!';
+
+            const ticketNumber = document.createElement('div');
+            ticketNumber.textContent = `Ticket Number: ${data.ticket_number}`;
+
+            const link = document.createElement('a');
+            link.href = data.ticket_url;
+            link.textContent = 'View your ticket';
+
+            successBox.append(heading, ticketNumber, link);
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        } catch (error) {
+            alert('Something went wrong. Please try again.');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Support Ticket';
+        }
+    });
+
+    function getCookie(name) {
+        const cookie = document.cookie.split(';').find(c => c.trim().startsWith(name + '='));
+        return cookie ? decodeURIComponent(cookie.split('=')[1]) : '';
+    }
+</script>
+
+{% endblock %}

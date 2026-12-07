@@ -1,0 +1,263 @@
+{% extends 'ticket_app/base.html' %}
+
+{% block title %}Support Dashboard{% endblock %}
+
+{% block content %}
+
+<style>
+    body {
+        background: #f4f6f9;
+        color: #212529;
+    }
+
+    .stat-card, .main-card {
+        border: 0;
+        border-radius: 14px;
+        box-shadow: 0 4px 20px rgba(0,0,0,.04);
+    }
+
+    .stat-number {
+        font-size: 27px;
+        font-weight: 700;
+    }
+
+    .table th {
+        color: #6c757d;
+        font-size: 12px;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .table td {
+        vertical-align: middle;
+    }
+
+    .form-control, .form-select {
+        border-radius: 9px;
+        padding: 10px 12px;
+    }
+</style>
+
+<div class="container-fluid px-3 px-lg-5 py-4">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Support Dashboard</h3>
+            <p class="text-muted mb-0">Manage incoming support requests.</p>
+        </div>
+
+        <form method="post" action="{% url 'admin:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-secondary btn-sm">
+                Logout
+            </button>
+        </form>
+    </div>
+
+    <!-- Summary -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-lg">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Total Tickets</div>
+                    <div class="stat-number">{{ summary.total }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Open</div>
+                    <div class="stat-number text-primary">{{ summary.open }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">In Progress</div>
+                    <div class="stat-number text-info">{{ summary.in_progress }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Awaiting Information</div>
+                    <div class="stat-number text-warning">{{ summary.awaiting }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Resolved</div>
+                    <div class="stat-number text-success">{{ summary.resolved }}</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Tickets -->
+    <div class="card main-card">
+        <div class="card-body p-3 p-lg-4">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Support Tickets</h5>
+                <span class="text-muted small">
+                    {{ page_obj.paginator.count }} results
+                </span>
+            </div>
+
+            <!-- Filters -->
+            <form method="GET" class="row g-2 mb-4">
+
+                <div class="col-lg-5">
+                    <input type="text" name="search" class="form-control"
+                           placeholder="Search ticket, company or subject..."
+                           value="{{ search }}">
+                </div>
+
+                <div class="col-lg-3">
+                    <select name="status" class="form-select">
+                        <option value="">All Statuses</option>
+                        {% for value, label in status_choices %}
+                            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-lg-2">
+                    <select name="type" class="form-select">
+                        <option value="">All Types</option>
+                        {% for value, label in request_types %}
+                            <option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-lg-2 d-flex gap-2">
+                    <button class="btn btn-primary flex-grow-1">Filter</button>
+                    <a href="{% url 'ticket_dashboard' %}" class="btn btn-outline-secondary">Reset</a>
+                </div>
+
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Ticket</th>
+                            <th>Company</th>
+                            <th>Subject</th>
+                            <th>Request Type</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for ticket in page_obj %}
+                            <tr>
+                                <td class="fw-semibold">
+                                    {{ ticket.ticket_number }}
+                                </td>
+
+                                <td>{{ ticket.company_name }}</td>
+
+                                <td>{{ ticket.subject|truncatechars:45 }}</td>
+
+                                <td>{{ ticket.get_request_type_display }}</td>
+
+                                <td>
+                                    {% if ticket.status == 'OPEN' %}
+                                        <span class="badge bg-primary">Open</span>
+                                    {% elif ticket.status == 'IN_PROGRESS' %}
+                                        <span class="badge bg-info text-dark">In Progress</span>
+                                    {% elif ticket.status == 'AWAITING_INFO' %}
+                                        <span class="badge bg-warning text-dark">Awaiting Info</span>
+                                    {% elif ticket.status == 'RESOLVED' %}
+                                        <span class="badge bg-success">Resolved</span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="text-nowrap">
+                                    {{ ticket.created_at|date:"M d, Y" }}
+                                </td>
+
+                                <td>
+                                    <a href="{% url 'staff_ticket_detail' ticket.id %}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Open
+                                    </a>
+                                </td>
+                            </tr>
+
+                        {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">
+                                    No tickets found.
+                                </td>
+                            </tr>
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+                <nav class="mt-3">
+                    <ul class="pagination justify-content-end mb-0">
+
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?search={{ search|urlencode }}&status={{ selected_status|urlencode }}&type={{ selected_type|urlencode }}&page={{ page_obj.previous_page_number }}">
+                                    Previous
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">
+                                {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                            </span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?search={{ search|urlencode }}&status={{ selected_status|urlencode }}&type={{ selected_type|urlencode }}&page={{ page_obj.next_page_number }}">
+                                    Next
+                                </a>
+                            </li>
+                        {% endif %}
+
+                    </ul>
+                </nav>
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+{% endblock %}
